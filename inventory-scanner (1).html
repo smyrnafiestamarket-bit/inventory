@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<title>Inventory System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;background:#f2f2f7;color:#1c1c1e;padding-bottom:60px;}
+
+/* Header */
+.header{background:#fff;padding:16px 20px 14px;border-bottom:0.5px solid #c6c6c8;}
+.header h1{font-size:22px;font-weight:700;letter-spacing:-.3px;}
+.header p{font-size:13px;color:#8e8e93;margin-top:3px;}
+
+/* Tabs */
+.tabs{display:flex;background:#fff;border-bottom:0.5px solid #c6c6c8;position:sticky;top:0;z-index:20;}
+.tab{flex:1;padding:11px 2px;text-align:center;font-size:11px;font-weight:600;color:#8e8e93;background:none;border:none;cursor:pointer;border-bottom:2.5px solid transparent;letter-spacing:.01em;}
+.tab.active{color:#007AFF;border-bottom-color:#007AFF;}
+.section{display:none;padding:16px;}.section.active{display:block;}
+
+/* Buttons */
+.btn{width:100%;padding:14px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;border:none;margin-bottom:10px;-webkit-appearance:none;transition:opacity .15s;}
+.btn:active{opacity:.75;}
+.btn-blue{background:#007AFF;color:#fff;}
+.btn-green{background:#34C759;color:#fff;}
+.btn-gray{background:#e5e5ea;color:#1c1c1e;}
+.btn-red{background:#FF3B30;color:#fff;}
+.btn-excel{background:#1D6F42;color:#fff;}
+.btn-sheets{background:#1967D2;color:#fff;}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.btn-sm{padding:12px 8px;font-size:14px;margin-bottom:0;border-radius:11px;}
+
+/* Cards */
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+
+/* Scan input */
+.scan-input-wrap{position:relative;margin-bottom:14px;}
+.scan-input-wrap input{width:100%;padding:16px 48px 16px 18px;border:2px solid #007AFF;border-radius:14px;font-size:18px;font-weight:600;background:#fff;color:#1c1c1e;-webkit-appearance:none;letter-spacing:.5px;}
+.scan-input-wrap input:focus{outline:none;}
+.scan-input-wrap input::placeholder{font-weight:400;font-size:16px;letter-spacing:0;color:#c7c7cc;}
+.scan-input-icon{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:22px;pointer-events:none;}
+#scan-pulse{width:12px;height:12px;border-radius:50%;background:#34C759;display:inline-block;margin-right:6px;animation:pulse 1.4s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
+
+/* Form fields */
+.form-group{margin-bottom:12px;}
+.form-group label{font-size:12px;color:#8e8e93;font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;}
+.form-group input,.form-group select{width:100%;padding:12px 14px;border:1px solid #d1d1d6;border-radius:10px;font-size:16px;background:#fff;color:#1c1c1e;-webkit-appearance:none;}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:#007AFF;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* Badges */
+.badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:700;letter-spacing:.02em;}
+.badge-ok{background:#d1f5dc;color:#1a7a35;}
+.badge-low{background:#fde8c8;color:#854F0B;}
+.badge-out{background:#fdd8d8;color:#c0392b;}
+
+/* Item rows */
+.item-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:0.5px solid #f2f2f7;}
+.item-row:last-child{border-bottom:none;}
+.item-info{flex:1;min-width:0;}
+.item-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.item-sub{font-size:12px;color:#8e8e93;margin-top:1px;}
+.item-prices{font-size:12px;color:#636366;margin-top:2px;}
+.qty-ctrl{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.qty-btn{width:30px;height:30px;border-radius:50%;border:1.5px solid #d1d1d6;background:#f2f2f7;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#1c1c1e;-webkit-appearance:none;}
+.qty-val{min-width:26px;text-align:center;font-size:15px;font-weight:700;}
+
+/* Lookup result */
+.lookup-box{background:#f0f7ff;border:1px solid #b3d4ff;border-radius:12px;padding:14px;margin-bottom:12px;display:none;}
+.lookup-box .lbl{font-size:11px;font-weight:700;color:#0055cc;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.lookup-box .val{font-size:16px;font-weight:600;color:#1c1c1e;}
+.lookup-box .sub{font-size:13px;color:#636366;margin-top:2px;}
+.lookup-spinner{display:none;text-align:center;padding:12px;font-size:13px;color:#8e8e93;}
+
+/* Reorder rows */
+.reorder-row{background:#fff8ee;border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;border:1px solid #fde8c8;}
+
+/* Stats bar */
+.stats-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.stat-card{background:#fff;border-radius:12px;padding:12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.stat-val{font-size:20px;font-weight:700;color:#1c1c1e;}
+.stat-lbl{font-size:11px;color:#8e8e93;margin-top:2px;font-weight:500;}
+
+/* Section label */
+.sec-lbl{font-size:11px;font-weight:700;color:#8e8e93;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+.divider{height:1px;background:#f2f2f7;margin:14px 0;}
+.empty{text-align:center;padding:44px 20px;color:#8e8e93;font-size:14px;line-height:1.7;}
+
+/* Toast */
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#1c1c1e;color:#fff;padding:11px 22px;border-radius:28px;font-size:14px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9999;white-space:nowrap;}
+.toast.show{opacity:1;}
+
+/* Edit modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:flex-end;}
+.modal-bg.show{display:flex;}
+.modal{background:#f2f2f7;border-radius:20px 20px 0 0;padding:20px 16px 36px;width:100%;max-height:90vh;overflow-y:auto;}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:16px;text-align:center;}
+.modal-close{float:right;background:none;border:none;font-size:22px;cursor:pointer;color:#8e8e93;margin-top:-4px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📦 Inventory System</h1>
+  <p>Tera Scanner · Scan any barcode to look up or add items</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('scan',event)">🔍 Scan</button>
+  <button class="tab" onclick="switchTab('inventory',event)">📋 Items</button>
+  <button class="tab" onclick="switchTab('reorder',event)">⚠️ Reorder</button>
+  <button class="tab" onclick="switchTab('export',event)">📤 Export</button>
+</div>
+
+<!-- ── SCAN TAB ─────────────────────────────────────── -->
+<div id="scan" class="section active">
+
+  <div class="card" style="margin-bottom:12px;">
+    <div style="font-size:13px;color:#636366;margin-bottom:10px;line-height:1.6;">
+      <span id="scan-pulse"></span><strong>Ready to scan.</strong> Connect your Tera scanner via Bluetooth, tap the field below, then scan any barcode.
+    </div>
+    <div class="scan-input-wrap">
+      <input type="text" id="barcode-field" placeholder="Scan barcode or type here…" inputmode="none" autocomplete="off" autocorrect="off" spellcheck="false" autofocus/>
+      <span class="scan-input-icon">⌨️</span>
+    </div>
+  </div>
+
+  <!-- Product lookup result -->
+  <div class="lookup-spinner" id="lookup-spinner">🔍 Looking up product…</div>
+  <div class="lookup-box" id="lookup-box">
+    <div class="lbl">Product found online</div>
+    <div class="val" id="lu-name"></div>
+    <div class="sub" id="lu-detail"></div>
+  </div>
+
+  <!-- Item result / add form -->
+  <div id="scan-result" style="display:none;">
+
+    <!-- Existing item -->
+    <div class="card" id="existing-card" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
+        <div style="flex:1;min-width:0;margin-right:10px;">
+          <div style="font-size:20px;font-weight:700;margin-bottom:3px;" id="ex-name"></div>
+          <div style="font-size:13px;color:#8e8e93;" id="ex-detail"></div>
+        </div>
+        <span class="badge" id="ex-badge"></span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 16px;">
+        <div style="background:#f2f2f7;border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:18px;font-weight:700;" id="ex-qty"></div>
+          <div style="font-size:11px;color:#8e8e93;margin-top:2px;">In stock</div>
+        </div>
+        <div style="background:#f2f2f7;border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:18px;font-weight:700;color:#34C759;" id="ex-sell"></div>
+          <div style="font-size:11px;color:#8e8e93;margin-top:2px;">Sell price</div>
+        </div>
+        <div style="background:#f2f2f7;border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:18px;font-weight:700;color:#FF9500;" id="ex-margin"></div>
+          <div style="font-size:11px;color:#8e8e93;margin-top:2px;">Margin</div>
+        </div>
+      </div>
+      <div style="font-size:13px;color:#8e8e93;margin-bottom:14px;" id="ex-bc"></div>
+      <div class="btn-row">
+        <button class="btn btn-sm btn-gray" onclick="editItem(currentBarcode)">✏️ Edit item</button>
+        <button class="btn btn-sm btn-red" onclick="deleteItem(currentBarcode)">🗑 Delete</button>
+      </div>
+      <div style="font-size:12px;color:#aaa;margin-top:4px;" id="ex-updated"></div>
+    </div>
+
+    <!-- New item form -->
+    <div class="card" id="new-card" style="display:none;">
+      <div style="font-size:17px;font-weight:700;margin-bottom:4px;">Add new item</div>
+      <div style="font-size:13px;color:#8e8e93;margin-bottom:14px;" id="new-bc"></div>
+      <div class="form-group"><label>Item name *</label><input id="nf-name" placeholder="e.g. Blue Widget"/></div>
+      <div class="form-row">
+        <div class="form-group"><label>Size / variant</label><input id="nf-size" placeholder="e.g. 500ml"/></div>
+        <div class="form-group"><label>Category</label><input id="nf-cat" placeholder="e.g. Drinks"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Cost price ($)</label><input type="number" id="nf-cost" placeholder="0.00" min="0" step="0.01" inputmode="decimal"/></div>
+        <div class="form-group"><label>Sell price ($)</label><input type="number" id="nf-sell" placeholder="0.00" min="0" step="0.01" inputmode="decimal"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Quantity</label><input type="number" id="nf-qty" value="1" min="0" inputmode="numeric"/></div>
+        <div class="form-group"><label>Reorder below</label><input type="number" id="nf-thresh" value="5" min="0" inputmode="numeric"/></div>
+      </div>
+      <div class="form-group"><label>Supplier</label><input id="nf-supplier" placeholder="e.g. ABC Wholesale"/></div>
+      <button class="btn btn-blue" onclick="saveNewItem()">✓ Save to inventory</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── INVENTORY TAB ─────────────────────────────────── -->
+<div id="inventory" class="section">
+  <div class="stats-bar" id="stats-bar"></div>
+  <div style="display:flex;gap:8px;margin-bottom:12px;">
+    <input type="text" id="search-box" placeholder="🔍 Search items…" style="flex:1;padding:10px 14px;border:1px solid #d1d1d6;border-radius:10px;font-size:15px;background:#fff;color:#1c1c1e;-webkit-appearance:none;" oninput="renderInventory()" />
+    <select id="sort-by" style="padding:10px 12px;border:1px solid #d1d1d6;border-radius:10px;font-size:14px;background:#fff;color:#1c1c1e;-webkit-appearance:none;" onchange="renderInventory()">
+      <option value="name">A–Z</option>
+      <option value="qty">Qty</option>
+      <option value="margin">Margin</option>
+      <option value="sell">Price</option>
+    </select>
+  </div>
+  <div id="inv-list"></div>
+</div>
+
+<!-- ── REORDER TAB ────────────────────────────────────── -->
+<div id="reorder" class="section">
+  <div id="reorder-list"></div>
+</div>
+
+<!-- ── EXPORT TAB ────────────────────────────────────── -->
+<div id="export" class="section">
+  <div class="card">
+    <div style="font-size:17px;font-weight:700;margin-bottom:4px;">Export data</div>
+    <div class="item-sub" id="export-count" style="margin-bottom:18px;font-size:13px;color:#8e8e93;"></div>
+    <div class="sec-lbl">Excel (.xlsx)</div>
+    <div class="btn-row">
+      <button class="btn btn-sm btn-excel" onclick="exportExcel('all')">📊 Full inventory</button>
+      <button class="btn btn-sm btn-excel" onclick="exportExcel('reorder')">⚠️ Reorder list</button>
+    </div>
+    <div class="divider"></div>
+    <div class="sec-lbl">Google Sheets</div>
+    <button class="btn btn-sheets" onclick="exportCSV()">📄 Download CSV</button>
+    <p style="font-size:13px;color:#8e8e93;margin-top:6px;line-height:1.5;">In Google Sheets: File → Import → Upload the CSV file.</p>
+    <div class="divider"></div>
+    <div class="sec-lbl">Danger zone</div>
+    <button class="btn btn-sm btn-gray" onclick="clearAll()" style="color:#FF3B30;">🗑 Clear all inventory data</button>
+  </div>
+</div>
+
+<!-- ── EDIT MODAL ────────────────────────────────────── -->
+<div class="modal-bg" id="edit-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">Edit Item</div>
+    <input type="hidden" id="edit-bc"/>
+    <div class="form-group"><label>Item name *</label><input id="edit-name"/></div>
+    <div class="form-row">
+      <div class="form-group"><label>Size</label><input id="edit-size"/></div>
+      <div class="form-group"><label>Category</label><input id="edit-cat"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Cost price ($)</label><input type="number" id="edit-cost" step="0.01" inputmode="decimal"/></div>
+      <div class="form-group"><label>Sell price ($)</label><input type="number" id="edit-sell" step="0.01" inputmode="decimal"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Quantity</label><input type="number" id="edit-qty" inputmode="numeric"/></div>
+      <div class="form-group"><label>Reorder below</label><input type="number" id="edit-thresh" inputmode="numeric"/></div>
+    </div>
+    <div class="form-group"><label>Supplier</label><input id="edit-supplier"/></div>
+    <button class="btn btn-blue" onclick="saveEdit()">✓ Save changes</button>
+    <button class="btn btn-gray" onclick="closeModal()" style="margin-top:-4px;">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ────────────────────────────────────────────────
+let inventory = JSON.parse(localStorage.getItem('inv_tera_v1') || '[]');
+let currentBarcode = null, currentItem = null;
+let scanBuffer = '', scanTimer = null;
+
+function saveInv(){ localStorage.setItem('inv_tera_v1', JSON.stringify(inventory)); }
+function getItem(bc){ return inventory.find(i => i.barcode === bc); }
+function fmt(n){ return n != null && n !== '' ? '$'+parseFloat(n).toFixed(2) : '—'; }
+function margin(item){
+  if(item.cost == null || item.sell == null || item.cost==='' || item.sell==='') return null;
+  const c=parseFloat(item.cost), s=parseFloat(item.sell);
+  if(isNaN(c)||isNaN(s)||s===0) return null;
+  return Math.round((s-c)/s*100);
+}
+
+// ── Barcode input handling ────────────────────────────────
+// Tera scanner types barcode + Enter key rapidly
+// We capture it in the input field and process on Enter or after a short pause
+const barcodeField = document.getElementById('barcode-field');
+
+barcodeField.addEventListener('keydown', e => {
+  if(e.key === 'Enter'){
+    e.preventDefault();
+    const val = barcodeField.value.trim();
+    if(val) processBarcode(val);
+  }
+});
+
+// Also handle paste (some scanner modes)
+barcodeField.addEventListener('paste', e => {
+  setTimeout(() => {
+    const val = barcodeField.value.trim();
+    if(val) processBarcode(val);
+  }, 50);
+});
+
+// Auto-process after 300ms of no typing (scanner finishes very fast)
+barcodeField.addEventListener('input', () => {
+  clearTimeout(scanTimer);
+  const val = barcodeField.value.trim();
+  if(val.length >= 6){
+    scanTimer = setTimeout(() => {
+      processBarcode(barcodeField.value.trim());
+    }, 300);
+  }
+});
+
+// Keep field focused — important so scanner always types into it
+document.addEventListener('click', e => {
+  if(!e.target.closest('input') && !e.target.closest('button') && !e.target.closest('select')){
+    barcodeField.focus();
+  }
+});
+
+// ── Process scanned barcode ──────────────────────────────
+async function processBarcode(bc){
+  if(!bc) return;
+  barcodeField.value = '';
+  barcodeField.focus();
+  currentBarcode = bc;
+
+  document.getElementById('scan-result').style.display = 'block';
+  document.getElementById('existing-card').style.display = 'none';
+  document.getElementById('new-card').style.display = 'none';
+  document.getElementById('lookup-box').style.display = 'none';
+
+  const item = getItem(bc);
+  if(item){
+    showExistingItem(item);
+  } else {
+    // New item — look up product info online
+    await lookupProduct(bc);
+    showNewItemForm(bc);
+  }
+  document.getElementById('scan-result').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ── Online product lookup via Open Food Facts + UPC Item DB ──
+async function lookupProduct(bc){
+  document.getElementById('lookup-spinner').style.display = 'block';
+  document.getElementById('lookup-box').style.display = 'none';
+
+  let name = '', brand = '', size = '', category = '';
+
+  // Try Open Food Facts first (great for food/grocery barcodes)
+  try{
+    const r = await fetch(`https://world.openfoodfacts.org/api/v0/product/${bc}.json`);
+    const d = await r.json();
+    if(d.status === 1 && d.product){
+      const p = d.product;
+      name     = p.product_name || p.product_name_en || '';
+      brand    = p.brands || '';
+      size     = p.quantity || p.net_weight_unit || '';
+      category = p.categories_tags ? p.categories_tags[0]?.replace('en:','').replace(/-/g,' ') : '';
+      if(name) name = capitalize(name);
+      if(brand && !name.toLowerCase().includes(brand.toLowerCase())) name = (brand+' '+name).trim();
+    }
+  } catch(e){}
+
+  // If no result, try UPC Item DB (broader product database)
+  if(!name){
+    try{
+      const r = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${bc}`);
+      const d = await r.json();
+      if(d.items && d.items.length > 0){
+        const p = d.items[0];
+        name  = p.title || '';
+        brand = p.brand || '';
+        size  = p.size  || p.weight || '';
+        category = p.category || '';
+      }
+    } catch(e){}
+  }
+
+  document.getElementById('lookup-spinner').style.display = 'none';
+
+  if(name){
+    document.getElementById('lu-name').textContent = name;
+    document.getElementById('lu-detail').textContent = [brand, size, category].filter(Boolean).join(' · ');
+    document.getElementById('lookup-box').style.display = 'block';
+    // Pre-fill form
+    document.getElementById('nf-name').value = name;
+    document.getElementById('nf-size').value = size;
+    document.getElementById('nf-cat').value  = capitalize(category);
+  }
+}
+
+function capitalize(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+
+// ── Show existing item ───────────────────────────────────
+function showExistingItem(item){
+  currentItem = item;
+  document.getElementById('existing-card').style.display = 'block';
+  document.getElementById('ex-name').textContent = item.name;
+  document.getElementById('ex-detail').textContent = [item.size, item.category, item.supplier].filter(Boolean).join(' · ');
+  document.getElementById('ex-qty').textContent = item.qty;
+  document.getElementById('ex-sell').textContent = fmt(item.sell);
+  const m = margin(item);
+  document.getElementById('ex-margin').textContent = m != null ? m+'%' : '—';
+  document.getElementById('ex-bc').textContent = 'Barcode: '+item.barcode;
+  document.getElementById('ex-updated').textContent = item.lastUpdated ? 'Last updated: '+item.lastUpdated : '';
+  setStockBadge('ex-badge', item.qty, item.threshold);
+}
+
+// ── Show new item form ───────────────────────────────────
+function showNewItemForm(bc){
+  document.getElementById('new-card').style.display = 'block';
+  document.getElementById('new-bc').textContent = 'Barcode: '+bc;
+  if(!document.getElementById('nf-name').value){
+    document.getElementById('nf-name').value = '';
+  }
+  document.getElementById('nf-cost').value = '';
+  document.getElementById('nf-sell').value = '';
+  document.getElementById('nf-qty').value = '1';
+  document.getElementById('nf-thresh').value = '5';
+  document.getElementById('nf-supplier').value = '';
+  setTimeout(()=>{ if(!document.getElementById('nf-name').value) document.getElementById('nf-name').focus(); }, 300);
+}
+
+// ── Save new item ────────────────────────────────────────
+function saveNewItem(){
+  const name = document.getElementById('nf-name').value.trim();
+  if(!name){ showToast('Please enter an item name'); return; }
+  const item = {
+    barcode:   currentBarcode,
+    name,
+    size:      document.getElementById('nf-size').value.trim(),
+    category:  document.getElementById('nf-cat').value.trim(),
+    cost:      document.getElementById('nf-cost').value,
+    sell:      document.getElementById('nf-sell').value,
+    qty:       parseInt(document.getElementById('nf-qty').value)||0,
+    threshold: parseInt(document.getElementById('nf-thresh').value)||5,
+    supplier:  document.getElementById('nf-supplier').value.trim(),
+    lastUpdated: new Date().toLocaleString()
+  };
+  inventory.push(item); saveInv();
+  currentItem = item;
+  document.getElementById('new-card').style.display = 'none';
+  document.getElementById('lookup-box').style.display = 'none';
+  showExistingItem(item);
+  showToast('✓ Item saved!'); renderAll();
+}
+
+// ── Edit item ────────────────────────────────────────────
+function editItem(bc){
+  const item = getItem(bc); if(!item) return;
+  document.getElementById('edit-bc').value       = bc;
+  document.getElementById('edit-name').value     = item.name;
+  document.getElementById('edit-size').value     = item.size||'';
+  document.getElementById('edit-cat').value      = item.category||'';
+  document.getElementById('edit-cost').value     = item.cost||'';
+  document.getElementById('edit-sell').value     = item.sell||'';
+  document.getElementById('edit-qty').value      = item.qty;
+  document.getElementById('edit-thresh').value   = item.threshold;
+  document.getElementById('edit-supplier').value = item.supplier||'';
+  document.getElementById('edit-modal').classList.add('show');
+}
+
+function saveEdit(){
+  const bc = document.getElementById('edit-bc').value;
+  const item = getItem(bc); if(!item) return;
+  const name = document.getElementById('edit-name').value.trim();
+  if(!name){ showToast('Please enter a name'); return; }
+  item.name      = name;
+  item.size      = document.getElementById('edit-size').value.trim();
+  item.category  = document.getElementById('edit-cat').value.trim();
+  item.cost      = document.getElementById('edit-cost').value;
+  item.sell      = document.getElementById('edit-sell').value;
+  item.qty       = parseInt(document.getElementById('edit-qty').value)||0;
+  item.threshold = parseInt(document.getElementById('edit-thresh').value)||5;
+  item.supplier  = document.getElementById('edit-supplier').value.trim();
+  item.lastUpdated = new Date().toLocaleString();
+  saveInv(); closeModal();
+  if(currentBarcode === bc) showExistingItem(item);
+  showToast('✓ Changes saved'); renderAll();
+}
+
+function closeModal(){
+  document.getElementById('edit-modal').classList.remove('show');
+  barcodeField.focus();
+}
+
+function deleteItem(bc){
+  if(!confirm('Delete this item from inventory?')) return;
+  inventory = inventory.filter(i => i.barcode !== bc);
+  saveInv();
+  document.getElementById('scan-result').style.display = 'none';
+  document.getElementById('lookup-box').style.display = 'none';
+  currentBarcode = null; currentItem = null;
+  showToast('Item deleted'); renderAll();
+}
+
+// ── Quantity helpers from inventory tab ──────────────────
+function changeQty(bc, d){
+  const item = getItem(bc); if(!item) return;
+  item.qty = Math.max(0, item.qty+d);
+  item.lastUpdated = new Date().toLocaleString();
+  saveInv(); renderAll();
+  if(currentItem && currentItem.barcode===bc) showExistingItem(item);
+}
+
+// ── Render functions ─────────────────────────────────────
+function renderStats(){
+  const total    = inventory.length;
+  const lowCount = inventory.filter(i=>i.qty<=i.threshold && i.qty>0).length;
+  const outCount = inventory.filter(i=>i.qty===0).length;
+  const totalVal = inventory.reduce((s,i)=>s+(parseFloat(i.sell)||0)*i.qty,0);
+  document.getElementById('stats-bar').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${total}</div><div class="stat-lbl">Items</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:#FF3B30;">${outCount}</div><div class="stat-lbl">Out of stock</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:#34C759;">$${totalVal.toFixed(0)}</div><div class="stat-lbl">Stock value</div></div>`;
+}
+
+function renderInventory(){
+  const el = document.getElementById('inv-list');
+  const q  = (document.getElementById('search-box').value||'').toLowerCase();
+  const sort = document.getElementById('sort-by').value;
+
+  let items = inventory.filter(i =>
+    i.name.toLowerCase().includes(q) ||
+    (i.barcode||'').includes(q) ||
+    (i.category||'').toLowerCase().includes(q) ||
+    (i.size||'').toLowerCase().includes(q)
+  );
+
+  items.sort((a,b)=>{
+    if(sort==='name')   return a.name.localeCompare(b.name);
+    if(sort==='qty')    return a.qty - b.qty;
+    if(sort==='sell')   return (parseFloat(b.sell)||0)-(parseFloat(a.sell)||0);
+    if(sort==='margin'){
+      const ma=margin(a)??-999, mb=margin(b)??-999;
+      return mb-ma;
+    }
+    return 0;
+  });
+
+  if(!items.length){
+    el.innerHTML='<div class="empty">📦<br><br>'+(inventory.length?'No items match your search.':'No items yet.<br>Go to the Scan tab and scan a barcode to get started.')+'</div>';
+    return;
+  }
+
+  el.innerHTML = '<div class="card">'+items.map(item=>{
+    const cls = item.qty===0?'badge-out':item.qty<=item.threshold?'badge-low':'badge-ok';
+    const lbl = item.qty===0?'Out of stock':item.qty<=item.threshold?'Low stock':'In stock';
+    const m   = margin(item);
+    return `<div class="item-row">
+      <div class="item-info" onclick="processBarcode('${item.barcode}')" style="cursor:pointer;">
+        <div class="item-name">${item.name}</div>
+        <div class="item-sub">${[item.size,item.category].filter(Boolean).join(' · ')||item.barcode}</div>
+        <div class="item-prices">${fmt(item.sell)} sell · ${fmt(item.cost)} cost${m!=null?' · '+m+'% margin':''}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
+        <span class="badge ${cls}">${lbl}</span>
+        <div class="qty-ctrl">
+          <button class="qty-btn" onclick="changeQty('${item.barcode}',-1)">−</button>
+          <span class="qty-val">${item.qty}</span>
+          <button class="qty-btn" onclick="changeQty('${item.barcode}',1)">+</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('')+'</div>';
+}
+
+function renderReorder(){
+  const el = document.getElementById('reorder-list');
+  const low = inventory.filter(i=>i.qty<=i.threshold).sort((a,b)=>a.qty-b.qty);
+  if(!low.length){
+    el.innerHTML='<div class="empty">✅<br><br>All items are well-stocked!</div>'; return;
+  }
+  el.innerHTML=`<p style="font-size:14px;color:#8e8e93;margin-bottom:10px;">${low.length} item(s) need attention</p>`+
+    low.map(i=>{
+      const urgent = i.qty===0;
+      return `<div class="reorder-row" style="${urgent?'background:#fff0f0;border-color:#ffc0c0;':''}">
+        <div style="flex:1;min-width:0;margin-right:10px;">
+          <div style="font-size:14px;font-weight:700;color:${urgent?'#c0392b':'#7c4a00'};">${i.name}</div>
+          <div style="font-size:12px;color:${urgent?'#e74c3c':'#a06020'};">${i.size?i.size+' · ':''}Stock: ${i.qty} / Min: ${i.threshold}${i.supplier?' · '+i.supplier:''}</div>
+          <div style="font-size:12px;color:#636366;margin-top:2px;">${fmt(i.cost)} cost · ${fmt(i.sell)} sell</div>
+        </div>
+        <span style="font-size:12px;background:${urgent?'#FF3B30':'#f9a825'};color:#fff;padding:5px 11px;border-radius:18px;font-weight:700;white-space:nowrap;flex-shrink:0;">${urgent?'Order now':'Reorder'}</span>
+      </div>`;
+    }).join('');
+}
+
+function renderExportCount(){
+  const v = inventory.reduce((s,i)=>s+(parseFloat(i.sell)||0)*i.qty,0);
+  document.getElementById('export-count').textContent =
+    `${inventory.length} items · stock value $${v.toFixed(2)}`;
+}
+
+function renderAll(){ renderStats(); renderInventory(); renderReorder(); renderExportCount(); }
+
+// ── Badge helper ─────────────────────────────────────────
+function setStockBadge(id, qty, thr){
+  const el=document.getElementById(id);
+  if(qty===0){el.textContent='Out of stock';el.className='badge badge-out';}
+  else if(qty<=thr){el.textContent='Low stock';el.className='badge badge-low';}
+  else{el.textContent='In stock';el.className='badge badge-ok';}
+}
+
+// ── Exports ──────────────────────────────────────────────
+function exportExcel(mode){
+  if(!inventory.length){showToast('No inventory to export');return;}
+  const wb=XLSX.utils.book_new();
+  const rows=[['Barcode','Name','Size','Category','Cost Price','Sell Price','Margin %','Qty','Reorder At','Status','Supplier','Last Updated']];
+  inventory.forEach(i=>{
+    const s=i.qty===0?'Out of stock':i.qty<=i.threshold?'Low stock':'In stock';
+    const m=margin(i);
+    rows.push([i.barcode,i.name,i.size||'',i.category||'',
+      i.cost!=null&&i.cost!==''?parseFloat(i.cost):'',
+      i.sell!=null&&i.sell!==''?parseFloat(i.sell):'',
+      m!=null?m+'%':'',
+      i.qty,i.threshold,s,i.supplier||'',i.lastUpdated||'']);
+  });
+  if(mode==='all'){
+    const ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[{wch:14},{wch:26},{wch:12},{wch:12},{wch:10},{wch:10},{wch:9},{wch:6},{wch:10},{wch:12},{wch:16},{wch:20}];
+    XLSX.utils.book_append_sheet(wb,ws,'Inventory');
+    // Summary sheet
+    const totalVal=inventory.reduce((s,i)=>s+(parseFloat(i.sell)||0)*i.qty,0);
+    const costVal =inventory.reduce((s,i)=>s+(parseFloat(i.cost)||0)*i.qty,0);
+    const sum=[
+      ['Summary',''],
+      ['Total items',inventory.length],
+      ['In stock',inventory.filter(i=>i.qty>i.threshold).length],
+      ['Low stock',inventory.filter(i=>i.qty>0&&i.qty<=i.threshold).length],
+      ['Out of stock',inventory.filter(i=>i.qty===0).length],
+      ['Total stock value (sell)','$'+totalVal.toFixed(2)],
+      ['Total stock value (cost)','$'+costVal.toFixed(2)],
+      ['Potential profit','$'+(totalVal-costVal).toFixed(2)],
+      ['Exported on',new Date().toLocaleString()]
+    ];
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Summary');
+  }
+  // Reorder sheet always included
+  const ro=[['Barcode','Name','Size','Supplier','Cost','Sell','Current Qty','Min Qty','Action']];
+  inventory.filter(i=>i.qty<=i.threshold).sort((a,b)=>a.qty-b.qty).forEach(i=>
+    ro.push([i.barcode,i.name,i.size||'',i.supplier||'',
+      i.cost!=null&&i.cost!==''?parseFloat(i.cost):'',
+      i.sell!=null&&i.sell!==''?parseFloat(i.sell):'',
+      i.qty,i.threshold,i.qty===0?'Order now':'Reorder soon']));
+  if(ro.length>1){
+    const ws2=XLSX.utils.aoa_to_sheet(ro);
+    ws2['!cols']=[{wch:14},{wch:26},{wch:12},{wch:16},{wch:8},{wch:8},{wch:10},{wch:8},{wch:12}];
+    XLSX.utils.book_append_sheet(wb,ws2,'Reorder List');
+  }
+  XLSX.writeFile(wb,mode==='reorder'?'reorder-list.xlsx':'inventory.xlsx');
+  showToast('Excel downloaded!');
+}
+
+function exportCSV(){
+  if(!inventory.length){showToast('No inventory to export');return;}
+  const rows=[['Barcode','Name','Size','Category','Cost Price','Sell Price','Margin %','Qty','Reorder At','Status','Supplier','Last Updated']];
+  inventory.forEach(i=>{
+    const s=i.qty===0?'Out of stock':i.qty<=i.threshold?'Low stock':'In stock';
+    const m=margin(i);
+    rows.push([i.barcode,i.name,i.size||'',i.category||'',
+      i.cost||'',i.sell||'',m!=null?m+'%':'',
+      i.qty,i.threshold,s,i.supplier||'',i.lastUpdated||'']);
+  });
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='inventory.csv';a.click();
+  showToast('CSV downloaded!');
+}
+
+function clearAll(){
+  if(!confirm('This will permanently delete ALL inventory data. Are you sure?')) return;
+  inventory=[];saveInv();renderAll();
+  document.getElementById('scan-result').style.display='none';
+  showToast('All data cleared');
+}
+
+// ── UI helpers ───────────────────────────────────────────
+function switchTab(id,e){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(e) e.currentTarget.classList.add('active');
+  renderAll();
+  if(id==='scan') setTimeout(()=>barcodeField.focus(),100);
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// Close modal on background tap
+document.getElementById('edit-modal').addEventListener('click',e=>{
+  if(e.target===document.getElementById('edit-modal')) closeModal();
+});
+
+// ── Init ─────────────────────────────────────────────────
+renderAll();
+barcodeField.focus();
+</script>
+</body>
+</html>
